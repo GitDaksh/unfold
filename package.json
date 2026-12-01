@@ -1,0 +1,22 @@
+{
+  "name": "unfold",
+  "version": "0.0.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": "24.22.3",
+    "npm": "11.19.1"
+  },
+  "packageManager": "npm@11.19.1",
+  "scripts": {
+    "lint": "rumdl check .",
+    "test:links": "rumdl check --enable MD051,MD057 .",
+    "typecheck": "tsc --project tests/toolchain/tsconfig.json",
+    "check": "npm run lint && npm run typecheck"
+  },
+  "devDependencies": {
+    "rumdl": "0.3.10",
+    "typescript": "6.0.3"
+  }
+}

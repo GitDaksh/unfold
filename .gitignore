@@ -1,0 +1,10 @@
+node_modules/
+.rumdl_cache/
+coverage/
+dist/
+.next/
+playwright-report/
+test-results/
+.env
+.env.*
+!.env.example
