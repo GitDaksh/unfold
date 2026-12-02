@@ -2,7 +2,26 @@
 
 Unfold is a planned open-source map for reading unfamiliar codebases. Start with a question about a function, follow its calls across files, then turn around and see which callers might be affected by a change. Every resolved connection should take you back to evidence at a specific commit.
 
-**Project status — engineering foundation.** This checkout contains the product design, architecture, 30-day delivery plan, contributor instructions and executable repository checks. The first product milestone will index public JavaScript and TypeScript repositories on GitHub.
+**Project status — runtime and storage.** The Next.js web service and Node indexer start against a migrated PostgreSQL database. Both expose process liveness and schema readiness probes. Repository ingestion is scheduled for F02–F03.
+
+## Run locally
+
+From the repository root, with Docker Engine and Docker Compose v2 installed, run the following command.
+
+```sh
+docker compose up --build -d --wait
+```
+
+Compose starts PostgreSQL, applies the migrations and starts both application processes. Initial setup downloads the images and npm packages. Check the running services with the following requests.
+
+```sh
+curl --fail http://127.0.0.1:3000/health/ready
+curl --fail http://127.0.0.1:3100/health/ready
+```
+
+Each endpoint returns `{"status":"ready"}` with HTTP 200 once its process can read the expected schema. Each also exposes `/health/live`. These JSON endpoints are the first web routes. Set `UNFOLD_WEB_PORT` or `UNFOLD_INDEXER_PORT` before startup if a port is occupied. Use `docker compose logs migrate web indexer` for startup diagnostics. Run `docker compose down` to stop the stack and retain local data.
+
+Compose uses fixed local-development credentials, publishes application ports on loopback and keeps PostgreSQL on the Compose network. Only the migration service receives the database owner credential during normal application startup. Provision separate credentials and TLS settings for a hosted deployment.
 
 ## Start here
 
@@ -26,10 +45,10 @@ npm ci --ignore-scripts
 npm run check
 ```
 
-The check lints Markdown, validates local document links and compiles the strict TypeScript contract in memory. Installation needs the npm registry. Checks run locally after installation and require neither a GitHub token nor a database. Use the same commands on Windows after selecting the pinned Node version with your version manager.
+This checks Markdown links, lints runtime code and type-checks the storage package, indexer, Next.js routes and compiler contract. Run `npm run build` for production artifacts and `npm run test:stack` with Docker for the migration, outage and recovery tests. These checks require no GitHub token. On Windows, select the pinned Node version with your version manager and use the same npm commands.
 
 ## Contributing
 
-Start with a single PR from the roadmap. Branch from the default branch, include the acceptance evidence and request review. The repository ships the GitHub Actions check named **Foundation checks**. Once it has run, a repository administrator can require it and require pull requests under **Settings → Rules → Rulesets** for the default branch.
+Start with a single PR from the roadmap. Branch from the default branch, include the acceptance evidence and request review. The repository ships two GitHub Actions checks, **Foundation checks** and **Runtime integration**. Once they have run, a repository administrator can require them and require pull requests under **Settings → Rules → Rulesets** for the default branch.
 
 Unfold uses the [MIT license](LICENSE).

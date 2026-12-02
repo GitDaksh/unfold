@@ -1,0 +1,76 @@
+name: unfold
+
+x-process: &process
+  image: ${COMPOSE_PROJECT_NAME:-unfold}-migrate
+  pull_policy: never
+  init: true
+  environment:
+    DATABASE_URL: postgres://unfold_runtime:unfold_local_runtime@db/unfold
+  depends_on:
+    migrate:
+      condition: service_completed_successfully
+
+x-probe: &probe
+  interval: 3s
+  timeout: 4s
+  retries: 20
+  start_period: 5s
+
+services:
+  db:
+    image: postgres:17.12-alpine@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73
+    environment:
+      POSTGRES_DB: unfold
+      POSTGRES_PASSWORD: unfold_local_owner
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./dev/init.sql:/docker-entrypoint-initdb.d/10-runtime.sql:ro
+    healthcheck:
+      <<: *probe
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "unfold"]
+
+  migrate:
+    build: .
+    init: true
+    command: ["node", "packages/storage/dist/migrate.js"]
+    environment:
+      DATABASE_URL: postgres://postgres:unfold_local_owner@db/unfold
+    depends_on:
+      db:
+        condition: service_healthy
+
+  web:
+    <<: *process
+    command: ["node", "/web/apps/web/server.js"]
+    environment:
+      DATABASE_URL: postgres://unfold_runtime:unfold_local_runtime@db/unfold
+      HOSTNAME: 0.0.0.0
+    ports: ["127.0.0.1:${UNFOLD_WEB_PORT:-3000}:3000"]
+    healthcheck:
+      <<: *probe
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/health/ready').then(r => process.exit(r.ok ? 0 : 1))"]
+
+  indexer:
+    <<: *process
+    command: ["node", "apps/indexer/dist/main.js"]
+    ports: ["127.0.0.1:${UNFOLD_INDEXER_PORT:-3100}:3100"]
+    healthcheck:
+      <<: *probe
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3100/health/ready').then(r => process.exit(r.ok ? 0 : 1))"]
+
+  storage-tests:
+    image: ${COMPOSE_PROJECT_NAME:-unfold}-migrate
+    pull_policy: never
+    profiles: [test]
+    command: ["node", "--test", "tests/runtime/storage.test.mjs"]
+    environment:
+      TEST_DATABASE_URL: postgres://postgres:unfold_local_owner@db/unfold
+      DATABASE_URL: postgres://unfold_runtime:unfold_local_runtime@db/unfold
+    volumes:
+      - ./tests/runtime:/app/tests/runtime:ro
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+volumes:
+  pgdata:

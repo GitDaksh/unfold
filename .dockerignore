@@ -1,0 +1,15 @@
+**
+!package.json
+!package-lock.json
+!.npmrc
+!tsconfig.base.json
+!apps/
+!apps/**
+!packages/
+!packages/**
+**/node_modules
+**/.next
+**/dist
+**/next-env.d.ts
+**/*.tsbuildinfo
+**/.env*

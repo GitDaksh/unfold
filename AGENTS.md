@@ -22,4 +22,4 @@ These instructions apply throughout the repository. Read the current branch, wor
 
 ## Commands and review evidence
 
-Run `npm ci --ignore-scripts` after checkout or a lockfile change, then `npm run check`. Run `npm run lint`, `npm run test:links` or `npm run typecheck` to isolate failures. The first runtime PR must add its actual build and tests to CI with its code. Add the database and browser suites with the first features that exercise those boundaries. Keep this section and the README current as commands land. [Testing strategy](docs/testing.md)
+Run `npm ci --ignore-scripts` after checkout or a lockfile change, then `npm run check`. Run `npm run lint`, `npm run test:links` or `npm run typecheck` to isolate failures. For runtime changes also run `npm run build` and `npm run test:stack` with Docker. The stack test owns its disposable Compose project. Add browser coverage with the first interactive feature. Keep this section and the README current as commands land. [Testing strategy](docs/testing.md)
