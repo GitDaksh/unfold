@@ -1,15 +1,21 @@
 # How Unfold earns a release
 
-## Foundation checks available now
+## Checks available now
 
 Use the pinned Node and npm versions from the README. Run the following at the repository root.
 
 ```sh
 npm ci --ignore-scripts
 npm run check
+npm run build
+npm run test:stack
 ```
 
-The check runs Markdown lint, local Markdown link validation and the TypeScript compiler against the shared strictness contract. The negative type assertions must remain errors for the compiler check to pass. GitHub Actions runs the same commands for pull requests. Application builds, integration services and browser tests enter CI with their owning roadmap PR. [Local setup](../README.md) · [PR sequence](roadmap.md)
+`npm run check` lints Markdown, validates local links, lints runtime code and type-checks all three workspaces. The negative type assertions verify the shared compiler contract. The production build emits the standalone Next.js server and compiles the indexer and storage package.
+
+The stack test requires Docker Compose v2. It allocates a unique project, random loopback ports and a fresh volume, builds the production image and launches the local stack. Storage tests create uniquely named databases on that disposable instance. They check empty and concurrent migrations, repeat application, an upgrade with a pre-existing repository, uniqueness and foreign-key constraints, and the restricted runtime role. The process test stops PostgreSQL, checks liveness and HTTP 503 readiness on both services, restarts the database and requires both services to return HTTP 200 again. Cleanup removes the test project's volume.
+
+For the storage suite alone, start the local stack and run `npm run test:runtime`. CI runs the foundation checks and the stack test in separate jobs. [Local setup](../README.md) · [PR sequence](roadmap.md)
 
 ## The reference repository and its oracle
 

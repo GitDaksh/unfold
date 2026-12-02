@@ -2,4 +2,4 @@
 disable = ["MD013", "MD060"]
 extend-enable = ["MD051", "MD057"]
 include = ["**/*.md", ".github/PULL_REQUEST_TEMPLATE.md"]
-exclude = ["node_modules", ".git"]
+exclude = ["node_modules", ".git", ".next", "dist"]

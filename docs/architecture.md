@@ -27,7 +27,9 @@ Create directories when their first implementation lands. Each module has a spec
 | `packages/storage` | Migrations, job and snapshot repositories, indexes and batched graph reads | All SQL is parameterized. Storage types stay within this boundary. |
 | `packages/github` | Canonical URL → stable repository ID, public visibility, immutable refs, paged files and quota handling | Makes requests through one bounded transport. Tests can provide recorded responses. |
 
-Start local runtime development with these processes plus a pinned PostgreSQL container in Compose. PR 01 introduces the environment, health checks and migrations. Keep the web and indexer on the same release of the shared packages. Deploy the indexer to a host that supports long-running processes. A web-only serverless deployment cannot drain the queue.
+The local Compose stack runs the two processes and PostgreSQL 17.12. A one-shot migration service takes a PostgreSQL advisory lock and applies pending, ordered SQL files in a transaction before either application starts. The first migration establishes stable GitHub repository IDs. The second adds the immutable snapshot identity tuple. Apply an additive correction for a faulty migration and back up persisted data before an incompatible change. The application role has read access for readiness checks. Introduce write privileges with the feature that first needs them.
+
+Both services answer `/health/live` from their process and `/health/ready` from a bounded, uncached query against the expected schema. A missing table, missing permission or lost connection yields HTTP 503. The indexer begins processing jobs in F03. Keep the web and indexer on the same release of the shared packages. Deploy the indexer to a host that supports long-running processes. A web-only serverless deployment cannot drain the queue.
 
 ## From URL to snapshot
 
