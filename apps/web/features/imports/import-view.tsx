@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { Icon } from "../explorer/icons";
 import Explorer from "../explorer/explorer";
 import type { Snapshot } from "../explorer/repository";
 
@@ -8,6 +9,7 @@ type Progress =
       state: "queued" | "fetching" | "failed" | "cancelled";
       error: string | null;
       retryAt?: string | null;
+      target?: Pick<Snapshot, "name" | "branch" | "sha">;
     }
   | { state: "ready"; snapshot: Snapshot };
 type View =
@@ -101,51 +103,82 @@ function ImportProgress({ id, retry }: { id: string; retry: () => void }) {
     return <Explorer example={view.snapshot} durable imported />;
   return (
     <main className="workspace import-status">
-      <a href="/" className="source-link">
-        Unfold / Workspace
-      </a>
-      <h1 aria-live="polite">
-        {view.state === "queued" && view.retryAt
-          ? "Waiting to retry"
-          : titles[view.state]}
-      </h1>
-      {view.state === "error" && <p role="alert">{view.message}</p>}
-      {view.state === "failed" && (
-        <p>
-          {view.error === "unavailable"
-            ? "The repository is no longer accessible."
-            : `The indexer could not finish this inventory (${view.error ?? "unknown"}).`}{" "}
-          Open the repository again to start a new import.
-        </p>
-      )}
-      {view.state === "queued" && view.retryAt && (
-        <p>Next attempt after {new Date(view.retryAt).toLocaleTimeString()}.</p>
-      )}
-      {(view.state === "queued" || view.state === "fetching") && (
-        <p>
-          You can return to this page in the same browser to check progress.
-        </p>
-      )}
-      <div className="inspector-actions">
-        {(view.state === "queued" || view.state === "fetching") && (
-          <button
-            className="secondary"
-            type="button"
-            disabled={cancelling}
-            onClick={cancel}
-          >
-            Cancel import
-          </button>
-        )}
-        {view.state === "error" && (
-          <button className="secondary" type="button" onClick={retry}>
-            Check again
-          </button>
-        )}
-        <a href="/" className="source-link">
-          Return to explorer
-        </a>
+      <div className="import-brand">
+        <i className="brand-symbol" aria-hidden="true">
+          <b />
+          <b />
+          <b />
+        </i>
+        <span>Unfold</span>
       </div>
+      <section className="import-card">
+        {"target" in view && view.target && (
+          <div className="import-target">
+            <span className="icon-well violet">
+              <Icon name="repo" size={20} />
+            </span>
+            <div>
+              <strong>{view.target.name}</strong>
+              <div className="repo-meta">
+                <span>
+                  <Icon name="branch" size={13} />
+                  {view.target.branch}
+                </span>
+                <a
+                  href={`https://github.com/${view.target.name}/tree/${view.target.sha}`}
+                >
+                  <Icon name="commit" size={13} />
+                  {view.target.sha.slice(0, 7)}
+                </a>
+              </div>
+            </div>
+          </div>
+        )}
+        <h1 aria-live="polite">
+          {view.state === "queued" && view.retryAt
+            ? "Waiting to retry"
+            : titles[view.state]}
+        </h1>
+        {view.state === "error" && <p role="alert">{view.message}</p>}
+        {view.state === "failed" && (
+          <p>
+            {view.error === "unavailable"
+              ? "The repository is no longer accessible."
+              : `The indexer could not finish this inventory (${view.error ?? "unknown"}).`}{" "}
+            Open the repository again to start a new import.
+          </p>
+        )}
+        {view.state === "queued" && view.retryAt && (
+          <p>
+            Next attempt after {new Date(view.retryAt).toLocaleTimeString()}.
+          </p>
+        )}
+        {(view.state === "queued" || view.state === "fetching") && (
+          <p>
+            You can return to this page in the same browser to check progress.
+          </p>
+        )}
+        <div className="inspector-actions">
+          {(view.state === "queued" || view.state === "fetching") && (
+            <button
+              className="secondary"
+              type="button"
+              disabled={cancelling}
+              onClick={cancel}
+            >
+              Cancel import
+            </button>
+          )}
+          {view.state === "error" && (
+            <button className="secondary" type="button" onClick={retry}>
+              Check again
+            </button>
+          )}
+          <a href="/" className="source-link">
+            Return to explorer
+          </a>
+        </div>
+      </section>
     </main>
   );
 }

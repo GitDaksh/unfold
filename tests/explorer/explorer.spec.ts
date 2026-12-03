@@ -216,13 +216,21 @@ test("restores a durable import by URL and shows the published inventory", async
               ],
             },
           }
-        : { id, state: "queued", error: null },
+        : {
+            id,
+            state: "queued",
+            error: null,
+            target: { name: "team/durable", branch: "main", sha },
+          },
     }),
   );
   await page.goto("/imports/" + id);
   await expect(
     page.getByRole("heading", { name: "Waiting for an indexer" }),
   ).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: sha.slice(0, 7) }),
+  ).toHaveAttribute("href", `https://github.com/team/durable/tree/${sha}`);
   await page.screenshot({
     path: test.info().outputPath("durable-import.png"),
     fullPage: true,

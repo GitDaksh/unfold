@@ -1046,5 +1046,48 @@ footer span {
   }
 }
 
-.import-status { max-width: 44rem; }
-.import-status .inspector-actions { justify-items: start; }
+.import-status {
+  max-width: 42rem;
+  padding-block: clamp(2rem, 8vh, 5rem);
+}
+.import-brand, .import-target {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+.import-brand {
+  margin: 0 0 1.3rem;
+  font-size: 1.35rem;
+  font-weight: 740;
+  letter-spacing: -0.06em;
+}
+.import-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: clamp(1.15rem, 4vw, 2.2rem);
+}
+.import-card h1 {
+  margin: 0;
+  font-size: clamp(1.65rem, 3.6vw, 2.3rem);
+  line-height: 1.15;
+  letter-spacing: -0.045em;
+}
+.import-card p {
+  margin-top: 0.65rem;
+  color: var(--muted);
+  line-height: 1.55;
+}
+.import-target {
+  padding-bottom: 1.2rem;
+  margin-bottom: 1.5rem;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.import-status .inspector-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1.15rem;
+  max-width: none;
+}

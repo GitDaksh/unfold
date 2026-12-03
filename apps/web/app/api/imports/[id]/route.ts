@@ -53,6 +53,9 @@ export async function GET(request: NextRequest, context: Context) {
       state: item.state,
       error: item.error_code,
       retryAt: item.retry_at,
+      ...((item.state === "queued" || item.state === "fetching") && {
+        target: { name: item.name, branch: item.branch, sha: item.sha },
+      }),
       ...(snapshot && { snapshot }),
     });
   } catch (error) {
