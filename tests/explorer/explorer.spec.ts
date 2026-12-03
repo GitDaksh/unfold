@@ -187,3 +187,77 @@ test("keeps an abandoned source read out of the new selection and supports retry
   await preview.getByRole("button", { name: "Retry preview" }).click();
   await expect(preview.locator("code")).toHaveText("# second file");
 });
+
+test("restores a durable import by URL and shows the published inventory", async ({
+  page,
+}) => {
+  const id = "00000000-0000-4000-8000-000000000001";
+  const sha = "c".repeat(40);
+  let ready = false;
+  await page.route("**/api/imports/" + id, (route) =>
+    route.fulfill({
+      json: ready
+        ? {
+            id,
+            state: "ready",
+            snapshot: {
+              name: "team/durable",
+              branch: "main",
+              sha,
+              partial: false,
+              limit: null,
+              entries: [
+                {
+                  path: "hello.ts",
+                  kind: "file",
+                  size: 8,
+                  sha: "a".repeat(40),
+                },
+              ],
+            },
+          }
+        : { id, state: "queued", error: null },
+    }),
+  );
+  await page.goto("/imports/" + id);
+  await expect(
+    page.getByRole("heading", { name: "Waiting for an indexer" }),
+  ).toBeVisible();
+  await page.screenshot({
+    path: test.info().outputPath("durable-import.png"),
+    fullPage: true,
+  });
+  ready = true;
+  await page.reload();
+  await page.getByRole("button", { name: "hello.ts", exact: true }).click();
+  await expect(
+    page.getByRole("link", { name: "View on GitHub" }),
+  ).toHaveAttribute(
+    "href",
+    `https://github.com/team/durable/blob/${sha}/hello.ts`,
+  );
+});
+
+test("cancels a fetching subscription and can return to the explorer", async ({
+  page,
+}) => {
+  const id = "00000000-0000-4000-8000-000000000002";
+  await page.route("**/api/imports/" + id, (route) =>
+    route.fulfill({
+      json: {
+        id,
+        state: route.request().method() === "DELETE" ? "cancelled" : "fetching",
+        error: null,
+      },
+    }),
+  );
+  await page.goto("/imports/" + id);
+  await page.getByRole("button", { name: "Cancel import" }).press("Enter");
+  await expect(
+    page.getByRole("heading", { name: "Import cancelled" }),
+  ).toBeVisible();
+  await page.getByRole("link", { name: "Return to explorer" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Repository map" }),
+  ).toBeVisible();
+});

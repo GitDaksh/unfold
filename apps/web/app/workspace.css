@@ -1045,3 +1045,6 @@ footer span {
     font-size: 1.45rem;
   }
 }
+
+.import-status { max-width: 44rem; }
+.import-status .inspector-actions { justify-items: start; }

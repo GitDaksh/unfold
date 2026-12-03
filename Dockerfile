@@ -10,6 +10,7 @@ RUN npm ci --ignore-scripts --no-fund --no-audit \
     && mkdir -p /runtime/app/apps/indexer /runtime/app/packages/storage \
     && mv apps/web/.next/standalone /runtime/web \
     && mv apps/web/.next/static /runtime/web/apps/web/.next/static \
+    && mv packages/github /runtime/app/packages/github \
     && mv node_modules /runtime/app/ \
     && mv apps/indexer/package.json apps/indexer/dist /runtime/app/apps/indexer/ \
     && mv packages/storage/package.json packages/storage/dist packages/storage/migrations /runtime/app/packages/storage/ \

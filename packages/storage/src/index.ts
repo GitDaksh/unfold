@@ -19,10 +19,12 @@ export async function schemaReady(pool: Pool): Promise<boolean> {
   try {
     // Validate access to the expected schema even when it contains no snapshots.
     await pool.query(
-      "SELECT s.commit_sha, r.github_id FROM public.snapshots s JOIN public.repositories r ON r.github_id = s.repository_id LIMIT 0",
+      "SELECT j.attempt, q.session_hash, s.commit_sha, r.github_id FROM public.import_jobs j JOIN public.import_requests q ON q.job_id=j.id JOIN public.snapshots s ON s.id=j.snapshot_id JOIN public.repositories r ON r.github_id=s.repository_id LIMIT 0",
     );
     return true;
   } catch {
     return false;
   }
 }
+
+export * from "./imports.js";

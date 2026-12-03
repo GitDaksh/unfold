@@ -3,9 +3,11 @@ import { Icon } from "./icons";
 import { loadRepository, type Snapshot } from "./repository";
 
 export function RepoDialog({
+  durable,
   onClose,
   onOpen,
 }: {
+  durable: boolean;
   onClose: () => void;
   onOpen: (repo: Snapshot) => void;
 }) {
@@ -33,6 +35,20 @@ export function RepoDialog({
     setPending(true);
     setError("");
     try {
+      if (durable) {
+        const response = await fetch("/api/imports", {
+          method: "POST",
+          signal,
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ url: input }),
+        });
+        const data = await response.json();
+        if (!response.ok)
+          throw new Error(data.message || "Could not start the import.");
+        if (!controller.signal.aborted)
+          window.location.assign(`/imports/${encodeURIComponent(data.id)}`);
+        return;
+      }
       const repo = await loadRepository(input, signal);
       if (!controller.signal.aborted) onOpen(repo);
     } catch (cause) {

@@ -21,6 +21,10 @@ For the storage suite alone, start the local stack and run `npm run test:runtime
 
 Run `npm run test:explorer` for URL validation, immutable refs, tree bounds, upstream failures and source permalinks. After `npm run build`, install Chromium with `npx playwright install chromium` and run `npm run test:ui`. The **Explorer browser tests** CI job exercises the production homepage on desktop and narrow mobile viewports and uploads rendered screenshots. It uses the real bundled Unfold revision for navigation and a controlled GitHub HTTP boundary for the import and failure journeys. The full Compose outage suite still checks the web and indexer processes separately.
 
+## Durable import verification
+
+`npm run test:stack` exercises the import API and two successive indexer processes against PostgreSQL. The test-only preload supplies GitHub responses at the HTTP boundary. It holds a tree read, kills the first worker, expires its lease in the test database and starts a replacement. Two concurrent subscribers yield one ready inventory at the pinned SHA, and the cancelled subscriber cannot read it. Separate assertions reject a stale attempt, deny access across sessions, cap retries and admission, and clear staged data when visibility is lost before publication or after a cache hit. The suite creates and removes its own databases. Browser tests cover refresh-to-ready and keyboard cancellation at both viewport sizes.
+
 ## The reference repository and its oracle
 
 F04 adds a small, licensed test repository written for Unfold. Commit the source, the expected facts and the reasoning behind each answer. Include the following four declarations and actual imports across three files. This table specifies what the fixture author must build.

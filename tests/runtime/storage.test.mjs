@@ -1,44 +1,8 @@
 import assert from "node:assert/strict";
-import { execFile } from "node:child_process";
-import { randomUUID } from "node:crypto";
 import test from "node:test";
-import { promisify } from "node:util";
-import { Client } from "pg";
 import { runner } from "node-pg-migrate";
 import { createPool, schemaReady } from "@unfold/storage";
-
-const exec = promisify(execFile);
-const adminUrl = process.env.TEST_DATABASE_URL;
-assert.ok(adminUrl, "TEST_DATABASE_URL must name a disposable PostgreSQL instance");
-
-async function withDatabase(run) {
-  const database = `unfold_test_${randomUUID().replaceAll("-", "")}`;
-  const admin = new Client({ connectionString: adminUrl });
-  await admin.connect();
-  try {
-    await admin.query(`CREATE DATABASE "${database}"`);
-    const url = new URL(adminUrl);
-    url.pathname = `/${database}`;
-    const pool = createPool(url.href);
-    try {
-      await run(url.href, pool);
-    } finally {
-      await pool.end();
-    }
-  } finally {
-    try {
-      await admin.query(`DROP DATABASE IF EXISTS "${database}"`);
-    } finally {
-      await admin.end();
-    }
-  }
-}
-
-function migrate(databaseUrl) {
-  return exec(process.execPath, ["packages/storage/dist/migrate.js"], {
-    env: { ...process.env, DATABASE_URL: databaseUrl },
-  });
-}
+import { migrate, withDatabase } from "./database.mjs";
 
 test("empty database becomes ready after simultaneous and repeated migrations", async () => {
   await withDatabase(async (url, pool) => {
@@ -50,6 +14,7 @@ test("empty database becomes ready after simultaneous and repeated migrations", 
     assert.deepEqual(result.rows.map(row => row.name), [
       "20261201000000_repositories",
       "20261201000001_snapshots",
+      "20261203000000_imports",
     ]);
   });
 });
@@ -76,7 +41,7 @@ test("upgrade preserves an existing repository and enforces snapshot identity", 
   });
 });
 
-test("runtime role can probe the schema and cannot write or create tables", async () => {
+test("runtime role can probe the schema and cannot delete repositories or create tables", async () => {
   const pool = createPool(process.env.DATABASE_URL);
   try {
     assert.equal(await schemaReady(pool), true);
@@ -85,4 +50,15 @@ test("runtime role can probe the schema and cannot write or create tables", asyn
   } finally {
     await pool.end();
   }
+});
+
+test("the inventory migration preserves previously recorded snapshot identities", async () => {
+  await withDatabase(async (url, pool) => {
+    await runner({ databaseUrl: url, dir: "packages/storage/migrations", direction: "up", migrationsTable: "pgmigrations", count: 2 });
+    await pool.query("INSERT INTO repositories VALUES (31, 'team/prior')");
+    const result = await pool.query("INSERT INTO snapshots(repository_id,commit_sha,analyzer_version,config_digest) VALUES (31,$1,'prior',$2) RETURNING id", ["e".repeat(40), "f".repeat(64)]);
+    await migrate(url);
+    assert.deepEqual((await pool.query("SELECT id FROM snapshots WHERE analyzer_version='prior'")).rows, result.rows);
+    assert.equal((await pool.query("SELECT count(*)::int AS jobs FROM import_jobs")).rows[0].jobs, 0);
+  });
 });
