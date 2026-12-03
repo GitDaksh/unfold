@@ -50,6 +50,10 @@ Use a small generated Git history with fixed authors and timestamps for comparis
 
 Run the normal install, lint, type-check, unit, PostgreSQL integration and production build on each relevant PR. Add blocking browser smoke at F06. Run all accepted journeys on the release candidate, including Chromium, Firefox and WebKit. Keep fork-PR CI credential-free. CI provisions its own test database with an isolated name. Fail fast on an unexpected external request. Opt-in live GitHub runs confirm current provider behavior separately and record only public IDs, SHAs and outcome.
 
+### Running the GitHub adapter checks
+
+`npm run test:github` replays public GitHub responses offline and verifies the exact request path, media type, credentials and redirect policy. The recording contains selected metadata, ref and tree fields from GitDaksh/unfold. The root and docs entries were sampled at commit `c4ac842181e2e12f72d9daf8395085146a55e646`. The tests introduce truncation, quota and invalid input independently. `npm run smoke:github` hits GitHub anonymously and verifies the Git object hash of the pinned README. Run it separately from CI so upstream availability cannot make the fixture suite intermittent. The browser tests exercise the same adapter through the inspector on desktop and mobile, including switching selection during a read and retrying a failed preview.
+
 ## Accessibility and visual review
 
 In desktop Chromium and a narrow touch viewport, verify search → select → change direction → inspect source. Repeat via keyboard using only the HTML outline. Confirm logical reading order and names, visible focus, escape/return focus behavior, 200% zoom, 320 CSS pixel reflow and reduced-motion behavior. A graph is spatial; the list and details must expose the same relationships, depth and links. Run automated accessibility checks on loaded, error and empty views. Require zero serious or critical violations and a recorded manual screen reader pass for the core journey. Screenshots use the real fixture and include both widths. Document browser, viewport, build SHA and fixes.

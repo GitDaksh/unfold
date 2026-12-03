@@ -710,6 +710,29 @@ footer span {
   gap: 0.7rem;
   margin-top: 1.2rem;
 }
+.source-preview {
+  border-top: 1px solid var(--line);
+  padding: 1rem 1.2rem;
+}
+.source-scroll {
+  margin-top: 0.75rem;
+  max-height: 24rem;
+  overflow: auto;
+  border-radius: 6px;
+  padding: 0.8rem;
+  background: #242230;
+  color: #f5f3ff;
+  font: 0.77rem/1.6 var(--mono);
+  tab-size: 2;
+}
+.source-scroll pre {
+  margin: 0;
+  font: inherit;
+}
+.source-preview p {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
 .source-link {
   gap: 8px;
   color: #594384;

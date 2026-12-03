@@ -2,9 +2,9 @@
 
 Unfold is a planned open-source map for reading unfamiliar codebases. Start with a question about a function, follow its calls across files, then turn around and see which callers might be affected by a change. Every resolved connection should take you back to evidence at a specific commit.
 
-**Project status — repository explorer preview.** Open the web app to explore a real, bundled snapshot of Unfold, or choose **Open repository** and paste the root URL of a public GitHub repository. Select an entry to inspect it, choose **Explore folder** to drill down, or search paths across the repository. **View on GitHub** opens the selected source at the displayed commit.
+**Project status — repository explorer preview.** Open the web app to explore a real, bundled snapshot of Unfold, or choose **Open repository** and paste the root URL of a public GitHub repository. Select an entry to inspect it, choose **Explore folder** to drill down, or search paths across the repository. Choose **Preview source** on a regular file to read the first 40 lines (up to 12,000 characters), or **View on GitHub** to open the complete file at the displayed commit.
 
-Map edges show directory containment. This preview reads the public Git tree directly from GitHub in the browser and keeps it in memory for the current page. The durable indexer and dependency graph have their own milestones. The preview shows partial coverage when GitHub truncates a tree or more than 2,000 entries are returned. Responses above 4 MiB are declined. GitHub’s unauthenticated rate limits apply.
+Map edges show directory containment. This preview reads the public Git tree directly from GitHub in the browser and keeps it in memory for the current page. The durable indexer and dependency graph have their own milestones. The explorer recovers truncated or oversized recursive trees by reading up to 16 directories at the same revision. It shows the reason when a limit leaves coverage partial. Each tree response is capped at 4 MiB and the map at 2,000 entries. Source previews load on demand for UTF-8 files up to 1 MiB. GitHub’s unauthenticated rate limits apply.
 
 ## Run locally
 
@@ -49,8 +49,10 @@ npm run check
 
 This checks Markdown links, lints runtime code and type-checks the storage package, indexer, Next.js routes and compiler contract. Run `npm run build` for production artifacts and `npm run test:stack` with Docker for the migration, outage and recovery tests. These checks require no GitHub token. On Windows, select the pinned Node version with your version manager and use the same npm commands.
 
+Run `npm run test:github` for offline provider contracts. For a live, read-only GitHub check, run `npm run smoke:github`. It resolves Unfold’s current default branch, then fetches the README at a known public commit and checks its Git blob hash. It requires network access and available anonymous GitHub quota.
+
 ## Contributing
 
-Start with a single PR from the roadmap. Branch from the default branch, include the acceptance evidence and request review. The repository ships two GitHub Actions checks, **Foundation checks** and **Runtime integration**. Once they have run, a repository administrator can require them and require pull requests under **Settings → Rules → Rulesets** for the default branch.
+Start with a single PR from the roadmap. Branch from the default branch, include the acceptance evidence and request review. The repository ships three GitHub Actions checks, **Foundation checks**, **Runtime integration** and **Explorer browser tests**. Once they have run, a repository administrator can require them and require pull requests under **Settings → Rules → Rulesets** for the default branch.
 
 Unfold uses the [MIT license](LICENSE).

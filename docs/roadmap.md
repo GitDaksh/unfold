@@ -6,7 +6,7 @@ Protect the core journey through M3 and the M6 release gate. Days 17–26 are bu
 
 ## Early UI testing
 
-The repository explorer preview brings directory navigation and source inspection forward for user testing after F01. It opens a bundled inventory from Unfold commit `c4ac842181e2e12f72d9daf8395085146a55e646` and can resolve a public GitHub repository from the browser. This preview covers folder containment only. F02–F06 retain the provider, durable storage, analysis and evidence requirements for the full architecture map.
+The repository explorer preview brings directory navigation and source inspection forward for user testing after F01. It opens a bundled inventory from Unfold commit `c4ac842181e2e12f72d9daf8395085146a55e646` and can resolve a public GitHub repository from the browser. This preview covers folder containment only. F02 connects the preview to the shared GitHub adapter, recovers incomplete trees and adds on-demand previews of commit-pinned files. F03–F06 cover durable storage, analysis and graph evidence.
 
 ## Pull request sequence
 

@@ -41,6 +41,14 @@ Both services answer `/health/live` from their process and `/health/ready` from 
 
 User-facing request states are queued, fetching, parsing, resolving, ready, failed and cancelled. A ready result includes a completeness report. A session can cancel its subscription. Stop the underlying job only when every subscription is gone. Workers check cancellation between batches. A stale or cancelled attempt cannot publish.
 
+### GitHub reads in the explorer
+
+The explorer and the live smoke use `@unfold/github`. It accepts a public repository root, validates GitHub’s canonical name and numeric identity, resolves the default branch once, and uses immutable object IDs for tree and blob reads. Requests omit credentials and reject redirects. For a moved repository, use its current URL. The adapter runs in the browser today and can also run under Node 24.
+
+A complete recursive tree normally costs one tree request. A truncated response, or one above 4 MiB, triggers breadth-first directory reads from the pinned root. Discarding the partial recursive prefix avoids duplicate or misleading results. Recovery reads at most 16 directories and keeps up to 2,000 entries. A large or still-truncated directory produces an explicit coverage reason. Each GET has a ten-second deadline and can retry one 502, 503 or 504. An upstream delay above one second is returned to the caller. Quota responses carry a retry time when GitHub provides one. Revisit these interactive limits when durable indexing has its own admission and byte budgets.
+
+A file preview fetches only the selected regular file by blob SHA. The adapter checks the advertised length and caps streamed bytes at 1 MiB before UTF-8 decoding. The browser renders the excerpt as plain text. Changing selection cancels an outstanding preview. Submodules and symlinks remain inventory entries.
+
 ## Storage and contracts
 
 | Relation or key | Important fields and invariants |
