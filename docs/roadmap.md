@@ -4,6 +4,10 @@ Day 1 is the foundation review. Days are elapsed project days, so the plan can s
 
 Protect the core journey through M3 and the M6 release gate. Days 17–26 are budgeted for independently shippable analysis views. At day 16, review the measured import and query costs. If the core is behind, record which later PRs move to the next release, hide their entry points, and preserve days 27–30 for hardening. The public release notes list only accepted features. [Product contract](product.md) · [Verification protocols](testing.md)
 
+## Early UI testing
+
+The repository explorer preview brings directory navigation and source inspection forward for user testing after F01. It opens a bundled inventory from Unfold commit `c4ac842181e2e12f72d9daf8395085146a55e646` and can resolve a public GitHub repository from the browser. This preview covers folder containment only. F02–F06 retain the provider, durable storage, analysis and evidence requirements for the full architecture map.
+
 ## Pull request sequence
 
 | ID and target days | Focus and review boundary | Depends on | Acceptance evidence required in the PR |

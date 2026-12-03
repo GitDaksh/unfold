@@ -1,0 +1,103 @@
+import { expect, test } from "@playwright/test";
+
+test("explores the bundled commit with map, outline, search and pinned evidence", async ({
+  page,
+}, info) => {
+  await page.goto("/");
+  await expect(
+    page.getByRole("heading", { name: "Repository map", exact: true }),
+  ).toBeVisible();
+  await page.screenshot({
+    path: info.outputPath("explorer.png"),
+    fullPage: true,
+  });
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    ),
+  ).toBe(true);
+  await page.getByRole("button", { name: "apps", exact: true }).click();
+  await page.getByRole("button", { name: "Explore folder" }).click();
+  await expect(
+    page.getByRole("navigation", { name: "Folder path" }),
+  ).toContainText("apps");
+  await page.getByRole("button", { name: "File list", exact: true }).click();
+  const search = page.getByRole("textbox", { name: "Search all paths" });
+  await page.keyboard.press("Control+k");
+  await expect(search).toBeFocused();
+  await search.fill("health/ready");
+  await page
+    .getByRole("button", { name: /apps\/web\/app\/health\/ready\/route.ts/ })
+    .press("Enter");
+  await expect(
+    page.getByRole("link", { name: "View on GitHub" }),
+  ).toHaveAttribute(
+    "href",
+    /\/blob\/[0-9a-f]{40}\/apps\/web\/app\/health\/ready\/route.ts$/,
+  );
+  await search.fill("no-such-unfold-path");
+  await expect(page.getByText("No paths match your search.")).toBeVisible();
+});
+
+test("imports a public repository, explains failure and preserves the active map", async ({
+  page,
+}) => {
+  const sha = "d".repeat(40);
+  const calls: string[] = [];
+  await page.route("https://api.github.com/**", async (route) => {
+    const url = new URL(route.request().url());
+    calls.push(url.pathname);
+    const payloads: Record<string, unknown> = {
+      "/repos/acme/reader": {
+        full_name: "acme/reader",
+        private: false,
+        default_branch: "main",
+      },
+      "/repos/acme/reader/git/ref/heads/main": { object: { sha } },
+      [`/repos/acme/reader/git/trees/${sha}`]: {
+        truncated: true,
+        tree: [{ type: "blob", path: "index.ts", size: 21 }],
+      },
+    };
+    const json = payloads[url.pathname];
+    await route.fulfill({ status: json ? 200 : 404, json: json ?? {} });
+  });
+  await page.goto("/");
+  const opener = page.getByRole("button", {
+    name: "Open repository",
+    exact: true,
+  });
+  await opener.click();
+  let dialog = page.getByRole("dialog");
+  await dialog
+    .getByLabel("GitHub repository URL")
+    .fill("https://github.com/acme/reader");
+  await dialog.getByRole("button", { name: "Open repository" }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByText(/Partial tree/)).toBeVisible();
+  await page.getByRole("button", { name: "index.ts", exact: true }).click();
+  await expect(
+    page.getByRole("link", { name: "View on GitHub" }),
+  ).toHaveAttribute(
+    "href",
+    `https://github.com/acme/reader/blob/${sha}/index.ts`,
+  );
+  expect(calls).toContain(`/repos/acme/reader/git/trees/${sha}`);
+  await opener.click();
+  dialog = page.getByRole("dialog");
+  await dialog
+    .getByLabel("GitHub repository URL")
+    .fill("https://github.com/acme/missing");
+  await dialog.getByRole("button", { name: "Open repository" }).click();
+  await expect(dialog.getByRole("alert")).toContainText(
+    "Repository unavailable",
+  );
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  await expect(
+    page.getByRole("link", { name: "View on GitHub" }),
+  ).toHaveAttribute(
+    "href",
+    `https://github.com/acme/reader/blob/${sha}/index.ts`,
+  );
+});
