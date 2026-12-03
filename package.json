@@ -10,15 +10,17 @@
   },
   "packageManager": "npm@11.19.1",
   "scripts": {
-    "lint": "rumdl check . && biome lint apps packages tests/runtime tests/explorer",
+    "lint": "rumdl check . && biome lint apps packages tests/runtime tests/explorer tests/github",
     "test:links": "rumdl check --enable MD051,MD057 .",
-    "typecheck": "tsc -p tests/toolchain/tsconfig.json && npm run build -w @unfold/storage && tsc --noEmit -p apps/indexer && npm run typecheck -w @unfold/web",
+    "typecheck": "tsc -p tests/toolchain/tsconfig.json && tsc -p packages/github && npm run build -w @unfold/storage && tsc --noEmit -p apps/indexer && npm run typecheck -w @unfold/web",
     "check": "npm run lint && npm run typecheck",
     "build": "npm run build -w @unfold/storage && npm run build -w @unfold/indexer && npm run build -w @unfold/web",
     "test:runtime": "docker compose run --rm storage-tests",
     "test:stack": "node --test tests/runtime/stack.test.mjs",
     "test:explorer": "node --test tests/explorer/repository.test.mjs",
-    "test:ui": "playwright test --config tests/explorer/playwright.config.ts"
+    "test:ui": "playwright test --config tests/explorer/playwright.config.ts",
+    "test:github": "node --test tests/github/provider.test.mjs",
+    "smoke:github": "node tests/github/live.mjs"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.9",

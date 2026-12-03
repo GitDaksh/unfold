@@ -43,6 +43,13 @@ test("imports a public repository, explains failure and preserves the active map
   page,
 }) => {
   const sha = "d".repeat(40);
+  const entry = {
+    type: "blob",
+    mode: "100644",
+    path: "index.ts",
+    size: 21,
+    sha: "a".repeat(40),
+  };
   const calls: string[] = [];
   await page.route("https://api.github.com/**", async (route) => {
     const url = new URL(route.request().url());
@@ -50,15 +57,26 @@ test("imports a public repository, explains failure and preserves the active map
     const payloads: Record<string, unknown> = {
       "/repos/acme/reader": {
         full_name: "acme/reader",
+        id: 42,
         private: false,
         default_branch: "main",
       },
-      "/repos/acme/reader/git/ref/heads/main": { object: { sha } },
+      "/repos/acme/reader/git/ref/heads/main": {
+        object: { type: "commit", sha },
+      },
       [`/repos/acme/reader/git/trees/${sha}`]: {
+        sha,
         truncated: true,
-        tree: [{ type: "blob", path: "index.ts", size: 21 }],
+        tree: [entry],
       },
     };
+    if (url.pathname.endsWith("/git/blobs/" + entry.sha)) {
+      await route.fulfill({
+        body: "export const n = 42;\n",
+        contentType: "text/plain",
+      });
+      return;
+    }
     const json = payloads[url.pathname];
     await route.fulfill({ status: json ? 200 : 404, json: json ?? {} });
   });
@@ -82,6 +100,19 @@ test("imports a public repository, explains failure and preserves the active map
     "href",
     `https://github.com/acme/reader/blob/${sha}/index.ts`,
   );
+  await page.getByRole("button", { name: "Preview source" }).press("Enter");
+  await expect(
+    page.getByRole("region", { name: "Source preview" }).locator("code"),
+  ).toHaveText("export const n = 42;");
+  await page.screenshot({
+    path: test.info().outputPath("source-preview.png"),
+    fullPage: true,
+  });
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    ),
+  ).toBe(true);
   expect(calls).toContain(`/repos/acme/reader/git/trees/${sha}`);
   await opener.click();
   dialog = page.getByRole("dialog");
@@ -100,4 +131,59 @@ test("imports a public repository, explains failure and preserves the active map
     "href",
     `https://github.com/acme/reader/blob/${sha}/index.ts`,
   );
+});
+
+test("keeps an abandoned source read out of the new selection and supports retry", async ({
+  page,
+}) => {
+  let captured = false;
+  let finish: (() => void) | undefined;
+  const held = new Promise<void>((resolve) => {
+    finish = resolve;
+  });
+  let attempts = 0;
+  await page.route("https://api.github.com/**/git/blobs/*", async (route) => {
+    if (!captured) {
+      captured = true;
+      await held;
+      await route.fulfill({ body: "old file" }).catch(() => {});
+      return;
+    }
+    attempts++;
+    if (attempts === 1) {
+      await route.fulfill({
+        status: 429,
+        headers: { "Retry-After": "60" },
+        body: "",
+      });
+      return;
+    }
+    // Match the actual 180-byte bundled inventory record.
+    await route.fulfill({
+      body: "# second file".padEnd(180),
+      contentType: "text/plain",
+    });
+  });
+  await page.goto("/");
+  const search = page.getByRole("textbox", { name: "Search all paths" });
+  async function select(path: string) {
+    await search.fill(path);
+    await page
+      .getByRole("button", { name: new RegExp(path) })
+      .first()
+      .click();
+  }
+  try {
+    await select(".editorconfig");
+    await page.getByRole("button", { name: "Preview source" }).click();
+    await expect.poll(() => captured).toBe(true);
+    await select(".dockerignore");
+  } finally {
+    finish?.();
+  }
+  await page.getByRole("button", { name: "Preview source" }).click();
+  const preview = page.getByRole("region", { name: "Source preview" });
+  await expect(preview.getByRole("alert")).toContainText("GitHub limited");
+  await preview.getByRole("button", { name: "Retry preview" }).click();
+  await expect(preview.locator("code")).toHaveText("# second file");
 });

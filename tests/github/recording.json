@@ -1,0 +1,48 @@
+{
+  "commit": "c4ac842181e2e12f72d9daf8395085146a55e646",
+  "metadata": {
+    "id": 1479504521,
+    "full_name": "GitDaksh/unfold",
+    "private": false,
+    "default_branch": "main"
+  },
+  "ref": {
+    "ref": "refs/heads/main",
+    "object": {
+      "type": "commit",
+      "sha": "df5ac87542e6112a8ae016b5390247f35abc2358"
+    }
+  },
+  "root": {
+    "sha": "c4ac842181e2e12f72d9daf8395085146a55e646",
+    "truncated": false,
+    "tree": [
+      {
+        "path": "README.md",
+        "mode": "100644",
+        "type": "blob",
+        "sha": "981542e21adc6bce345098125728b20d54c6cd01",
+        "size": 3497
+      },
+      {
+        "path": "docs",
+        "mode": "040000",
+        "type": "tree",
+        "sha": "93b4317c9a880038b8492b4db168ad50945d528e"
+      }
+    ]
+  },
+  "docs": {
+    "sha": "93b4317c9a880038b8492b4db168ad50945d528e",
+    "truncated": false,
+    "tree": [
+      {
+        "path": "product.md",
+        "mode": "100644",
+        "type": "blob",
+        "sha": "1adf84338c046bbf19f4cca158497cddf87ce264",
+        "size": 7702
+      }
+    ]
+  }
+}

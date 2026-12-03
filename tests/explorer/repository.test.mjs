@@ -3,29 +3,11 @@ import test from "node:test";
 import {
   contents,
   loadRepository,
-  repoName,
   sourceLink,
 } from "../../apps/web/features/explorer/repository.ts";
 
 const sha = "a".repeat(40);
 const signal = new AbortController().signal;
-
-test("accepts repository root URLs and rejects other origins, credentials and subpaths", () => {
-  assert.equal(
-    repoName(" https://github.com/GitDaksh/unfold.git/ "),
-    "GitDaksh/unfold",
-  );
-  for (const url of [
-    "http://github.com/a/b",
-    "https://github.com.evil.example/a/b",
-    "https://user@github.com/a/b",
-    "https://github.com/a/b/tree/main",
-    "https://github.com/a/..",
-    "https://github.com/a/b?q=1",
-  ]) {
-    assert.throws(() => repoName(url));
-  }
-});
 
 test("resolves a branch once and fetches a bounded tree at the exact commit", async (t) => {
   const addresses = [];
@@ -33,11 +15,18 @@ test("resolves a branch once and fetches a bounded tree at the exact commit", as
     path: `file${i}.ts`,
     type: "blob",
     size: 10,
+    mode: "100644",
+    sha,
   }));
   const payloads = [
-    { private: false, full_name: "org/repo", default_branch: "release/v1" },
-    { object: { sha } },
-    { tree: entries, truncated: false },
+    {
+      id: 1,
+      private: false,
+      full_name: "org/repo",
+      default_branch: "release/v1",
+    },
+    { object: { sha, type: "commit" } },
+    { sha, tree: entries, truncated: false },
   ];
   t.mock.method(globalThis, "fetch", async (url, options) => {
     addresses.push(url);
@@ -52,34 +41,11 @@ test("resolves a branch once and fetches a bounded tree at the exact commit", as
     `https://api.github.com/repos/org/repo/git/trees/${sha}?recursive=1`,
   ]);
   assert.equal(repo.partial, true);
+  assert.equal(repo.limit, "entry-limit");
   assert.equal(repo.entries.length, 2000);
   assert.equal(
     sourceLink(repo, { kind: "file", path: "src/a #%.ts", size: 2 }),
     `https://github.com/org/repo/blob/${sha}/src/a%20%23%25.ts`,
-  );
-});
-
-test("reports upstream errors and enforces the decoded byte cap", async (t) => {
-  const mock = t.mock.method(
-    globalThis,
-    "fetch",
-    async () => new Response(null, { status: 404 }),
-  );
-  await assert.rejects(
-    loadRepository("https://github.com/org/repo", signal),
-    /unavailable/,
-  );
-  mock.mock.mockImplementation(async () => new Response(null, { status: 429 }));
-  await assert.rejects(
-    loadRepository("https://github.com/org/repo", signal),
-    /limited/,
-  );
-  mock.mock.mockImplementation(
-    async () => new Response(new Uint8Array(4 * 1024 * 1024 + 1)),
-  );
-  await assert.rejects(
-    loadRepository("https://github.com/org/repo", signal),
-    /4 MiB/,
   );
 });
 

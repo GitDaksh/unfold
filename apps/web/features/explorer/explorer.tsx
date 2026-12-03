@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { FolderMap } from "./folder-map";
 import { Icon, type IconName } from "./icons";
+import { SourcePreview } from "./source-preview";
 import { RepoDialog } from "./repo-dialog";
 import {
   contents,
@@ -15,6 +16,12 @@ import {
 } from "./repository";
 
 const PAGE_SIZE = 6;
+const limitMessages = {
+  "directory-limit": "Reached the 16-directory recovery limit.",
+  "entry-limit": "Reached the 2,000-entry limit.",
+  "response-limit": "A directory exceeded the 4 MiB response limit.",
+  "provider-truncation": "GitHub returned an incomplete directory listing.",
+};
 function bytes(size: number): string {
   return size < 1024
     ? `${size} B`
@@ -203,8 +210,7 @@ export default function Explorer({ example }: { example: Snapshot }) {
         </section>
         {repo.partial && (
           <p className="notice" role="status">
-            Partial tree. Counts and search cover only the entries returned by
-            GitHub, up to 2,000.
+            Partial tree. {repo.limit && limitMessages[repo.limit]} Counts and search cover the available entries.
           </p>
         )}
         <div className="explorer-layout">
@@ -473,6 +479,9 @@ export default function Explorer({ example }: { example: Snapshot }) {
                 </a>
               </div>
             </div>
+            {selectedEntry?.kind === "file" && (
+              <SourcePreview key={JSON.stringify([repo.name, repo.sha, selected])} name={repo.name} file={selectedEntry} />
+            )}
           </aside>
         </div>
         <footer>
