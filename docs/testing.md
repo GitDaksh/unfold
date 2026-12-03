@@ -17,6 +17,10 @@ The stack test requires Docker Compose v2. It allocates a unique project, random
 
 For the storage suite alone, start the local stack and run `npm run test:runtime`. CI runs the foundation checks and the stack test in separate jobs. [Local setup](../README.md) · [PR sequence](roadmap.md)
 
+## Explorer preview
+
+Run `npm run test:explorer` for URL validation, immutable refs, tree bounds, upstream failures and source permalinks. After `npm run build`, install Chromium with `npx playwright install chromium` and run `npm run test:ui`. The **Explorer browser tests** CI job exercises the production homepage on desktop and narrow mobile viewports and uploads rendered screenshots. It uses the real bundled Unfold revision for navigation and a controlled GitHub HTTP boundary for the import and failure journeys. The full Compose outage suite still checks the web and indexer processes separately.
+
 ## The reference repository and its oracle
 
 F04 adds a small, licensed test repository written for Unfold. Commit the source, the expected facts and the reasoning behind each answer. Include the following four declarations and actual imports across three files. This table specifies what the fixture author must build.

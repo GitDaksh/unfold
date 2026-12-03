@@ -2,7 +2,9 @@
 
 Unfold is a planned open-source map for reading unfamiliar codebases. Start with a question about a function, follow its calls across files, then turn around and see which callers might be affected by a change. Every resolved connection should take you back to evidence at a specific commit.
 
-**Project status — runtime and storage.** The Next.js web service and Node indexer start against a migrated PostgreSQL database. Both expose process liveness and schema readiness probes. Repository ingestion is scheduled for F02–F03.
+**Project status — repository explorer preview.** Open the web app to explore a real, bundled snapshot of Unfold, or choose **Open repository** and paste the root URL of a public GitHub repository. Select an entry to inspect it, choose **Explore folder** to drill down, or search paths across the repository. **View on GitHub** opens the selected source at the displayed commit.
+
+Map edges show directory containment. This preview reads the public Git tree directly from GitHub in the browser and keeps it in memory for the current page. The durable indexer and dependency graph have their own milestones. The preview shows partial coverage when GitHub truncates a tree or more than 2,000 entries are returned. Responses above 4 MiB are declined. GitHub’s unauthenticated rate limits apply.
 
 ## Run locally
 
@@ -12,14 +14,14 @@ From the repository root, with Docker Engine and Docker Compose v2 installed, ru
 docker compose up --build -d --wait
 ```
 
-Compose starts PostgreSQL, applies the migrations and starts both application processes. Initial setup downloads the images and npm packages. Check the running services with the following requests.
+Compose starts PostgreSQL, applies the migrations and starts both application processes. Initial setup downloads the images and npm packages. Open the explorer at `http://127.0.0.1:3000/`. Check the running services with the following requests.
 
 ```sh
 curl --fail http://127.0.0.1:3000/health/ready
 curl --fail http://127.0.0.1:3100/health/ready
 ```
 
-Each endpoint returns `{"status":"ready"}` with HTTP 200 once its process can read the expected schema. Each also exposes `/health/live`. These JSON endpoints are the first web routes. Set `UNFOLD_WEB_PORT` or `UNFOLD_INDEXER_PORT` before startup if a port is occupied. Use `docker compose logs migrate web indexer` for startup diagnostics. Run `docker compose down` to stop the stack and retain local data.
+Each endpoint returns `{"status":"ready"}` with HTTP 200 once its process can read the expected schema. Each also exposes `/health/live`. Set `UNFOLD_WEB_PORT` or `UNFOLD_INDEXER_PORT` before startup if a port is occupied. Use `docker compose logs migrate web indexer` for startup diagnostics. Run `docker compose down` to stop the stack and retain local data.
 
 Compose uses fixed local-development credentials, publishes application ports on loopback and keeps PostgreSQL on the Compose network. Only the migration service receives the database owner credential during normal application startup. Provision separate credentials and TLS settings for a hosted deployment.
 
