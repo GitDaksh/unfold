@@ -32,7 +32,7 @@ function objectId(value: unknown): string {
   return value;
 }
 
-export async function resolveRepository(input: string, signal: AbortSignal) {
+export async function publicRepository(input: string, signal: AbortSignal) {
   const meta = await json(repoName(input), signal);
   if (meta.private !== false)
     throw new GitHubError(
@@ -49,6 +49,11 @@ export async function resolveRepository(input: string, signal: AbortSignal) {
       "This repository has no commits to explore yet.",
     );
   if (typeof branch !== "string" || !branch || branch.length > 1024) invalid();
+  return { id, name, branch };
+}
+
+export async function resolveRepository(input: string, signal: AbortSignal) {
+  const { id, name, branch } = await publicRepository(input, signal);
   const segments = branch.split("/");
   if (segments.some((part) => !part || part === "." || part === ".."))
     invalid();

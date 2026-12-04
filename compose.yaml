@@ -45,6 +45,7 @@ services:
     environment:
       DATABASE_URL: postgres://unfold_runtime:unfold_local_runtime@db/unfold
       HOSTNAME: 0.0.0.0
+      UNFOLD_DURABLE_IMPORTS: "1"
     ports: ["127.0.0.1:${UNFOLD_WEB_PORT:-3000}:3000"]
     healthcheck:
       <<: *probe
@@ -62,7 +63,7 @@ services:
     image: ${COMPOSE_PROJECT_NAME:-unfold}-migrate
     pull_policy: never
     profiles: [test]
-    command: ["node", "--test", "tests/runtime/storage.test.mjs"]
+    command: ["node", "--test", "tests/runtime/storage.test.mjs", "tests/runtime/imports.test.mjs"]
     environment:
       TEST_DATABASE_URL: postgres://postgres:unfold_local_owner@db/unfold
       DATABASE_URL: postgres://unfold_runtime:unfold_local_runtime@db/unfold

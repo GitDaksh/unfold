@@ -8,6 +8,7 @@
     "start": "node dist/main.js"
   },
   "dependencies": {
-    "@unfold/storage": "0.0.0"
+    "@unfold/storage": "0.0.0",
+    "@unfold/github": "0.0.0"
   }
 }

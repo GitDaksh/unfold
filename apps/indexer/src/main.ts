@@ -1,7 +1,10 @@
 import { createServer } from "node:http";
+import { runWorker } from "./import-worker.js";
 import { createPool, schemaReady } from "@unfold/storage";
 
 const pool = createPool(process.env.DATABASE_URL);
+const stopping = new AbortController();
+const worker = runWorker(pool, stopping.signal);
 const server = createServer(async (request, response) => {
   response.setHeader("Cache-Control", "no-store");
   response.setHeader("Content-Type", "application/json");
@@ -23,7 +26,8 @@ const server = createServer(async (request, response) => {
 
 server.listen(3100, "0.0.0.0");
 function shutdown(): void {
-  server.close(() => { void pool.end(); });
+  stopping.abort();
+  server.close(() => { void worker.finally(() => pool.end()); });
 }
 process.once("SIGINT", shutdown);
 process.once("SIGTERM", shutdown);

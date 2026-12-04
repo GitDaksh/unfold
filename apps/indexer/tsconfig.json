@@ -2,6 +2,7 @@
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
     "module": "NodeNext",
+    "rewriteRelativeImportExtensions": true,
     "lib": ["ES2023"],
     "types": ["node"],
     "rootDir": "src",

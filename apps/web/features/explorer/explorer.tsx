@@ -54,9 +54,9 @@ function Stat({
   );
 }
 
-export default function Explorer({ example }: { example: Snapshot }) {
+export default function Explorer({ example, durable = false, imported = false }: { example: Snapshot; durable?: boolean; imported?: boolean }) {
   const [repo, setRepo] = useState(example);
-  const [isExample, setExample] = useState(true);
+  const [isExample, setExample] = useState(!imported);
   const [modal, setModal] = useState(false);
   const [scope, setScope] = useState("");
   const [selected, setSelected] = useState("");
@@ -495,7 +495,7 @@ export default function Explorer({ example }: { example: Snapshot }) {
         </footer>
       </main>
       {modal && (
-        <RepoDialog
+        <RepoDialog durable={durable}
           onClose={closeDialog}
           onOpen={(result) => {
             setRepo(result);
